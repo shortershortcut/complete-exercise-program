@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complete Exercise Program</title>
+<meta name="description" content="Complete Exercise Program from Coach Salim's PRIVATE COACHING WORKOUT playlist: warm-up, Day 1-15 workouts, bonus HIIT and cooldown, with animated movements and timers.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-row">
+    <div>
+      <h1>Complete Exercise Program</h1>
+      <p class="subtitle">Program Latihan Lengkap · Warm-Up, Day 1–15, Bonus HIIT &amp; Cooldown</p>
+      <p class="attribution">Based on <a id="playlist-link" href="#" target="_blank" rel="noopener">PRIVATE COACHING WORKOUT by Coach Salim</a> on YouTube. Animations are short looping captures from Coach Salim's videos.</p>
+    </div>
+    <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="true">🔊 Sound on</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="home-view">
+    <div class="progress-summary" id="progress-summary" aria-live="polite"></div>
+    <p class="hint">Pick a session and press Start, or use <strong>Full session</strong> on a Day for Warm-Up → Day → Cooldown in one continuous timer. Progress is saved only in this browser (localStorage).</p>
+    <div id="session-grid" class="session-grid"></div>
+    <footer class="site-footer">
+      <p>All exercises, names and videos are by <strong>Coach Salim</strong>. Watch the original videos in the <a id="playlist-link-footer" href="#" target="_blank" rel="noopener">PRIVATE COACHING WORKOUT playlist</a>. Listen to your body and stop if something hurts.</p>
+    </footer>
+  </section>
+
+  <section id="workout-view" hidden>
+    <div class="workout-card">
+      <div class="workout-top">
+        <div>
+          <div id="phase-label" class="phase-label">Get ready</div>
+          <div id="session-label" class="session-label"></div>
+        </div>
+        <div id="set-label" class="set-label"></div>
+      </div>
+
+      <div class="video-frame">
+        <video id="movement-video" autoplay muted loop playsinline></video>
+        <div id="cue-banner" class="cue-banner" hidden>Change sides / direction · Ganti sisi / arah</div>
+      </div>
+
+      <h2 id="movement-name" class="movement-name"></h2>
+      <p id="movement-name-id" class="movement-name-id"></p>
+      <p id="movement-instruction" class="movement-instruction"></p>
+
+      <div id="timer" class="timer" aria-live="polite">0</div>
+      <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
+      <p id="next-preview" class="next-preview"></p>
+
+      <div class="controls">
+        <button id="btn-back" type="button">⏮ Back</button>
+        <button id="btn-pause" type="button" class="primary">⏸ Pause</button>
+        <button id="btn-skip" type="button">Skip ⏭</button>
+        <button id="btn-restart" type="button">↻ Restart</button>
+        <button id="btn-end" type="button" class="danger">✕ End</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="finish-view" hidden>
+    <div class="finish-card">
+      <div class="finish-emoji">🎉</div>
+      <h2>Workout complete! · Latihan selesai!</h2>
+      <p id="finish-summary"></p>
+      <button id="btn-home" type="button" class="primary big">Back to sessions</button>
+    </div>
+  </section>
+</main>
+
+<script src="data.js"></script>
+<script src="clips-a.js"></script>
+<script src="clips-b.js"></script>
+<script src="clips-c.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
