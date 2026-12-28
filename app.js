@@ -101,15 +101,19 @@
   }
 
   function renderProgressSummary() {
-    var total = 0, sessionsDone = 0;
+    var total = 0, daysDone = 0, totalDays = 0;
     PROGRAM.sessions.forEach(function (s) {
       var c = state.completions[s.key];
-      if (c && c.count > 0) { total += c.count; sessionsDone += 1; }
+      if (c && c.count > 0) total += c.count;
+      if (s.kind === "main") {
+        totalDays += 1;
+        if (c && c.count > 0) daysDone += 1;
+      }
     });
     el("progress-summary").textContent = total === 0
       ? "🏋️ No completed sessions yet — your progress will be saved in this browser. · Belum ada sesi selesai."
       : "🏋️ " + total + " session" + (total === 1 ? "" : "s") + " completed · " +
-        sessionsDone + " of " + PROGRAM.sessions.length + " sessions done at least once. Keep going! · Terus semangat!";
+        daysDone + " of " + totalDays + " days done at least once. Keep going! · Terus semangat!";
   }
 
   function renderHome() {
