@@ -93,6 +93,9 @@
     var parts = [session.movements.length + " movements · gerakan"];
     if (session.rest_sec > 0) parts.push(session.work_sec + "s work / " + session.rest_sec + "s rest");
     else parts.push(session.work_sec + "s each, no rest · tanpa istirahat");
+    if (session.kind === "cooldown") {
+      parts.push("change-side stretches split per side + 5s change-side delay · ganti sisi");
+    }
     if (session.max_sets > 1) parts.push(session.min_sets + "–" + session.max_sets + " sets");
     if (session.rest_between_sets_sec > 0 && session.max_sets > 1) {
       parts.push(fmtDuration(session.rest_between_sets_sec) + " between sets");
@@ -139,8 +142,11 @@
       }
       html += "<details class=\"movements\"><summary>See movements · Lihat gerakan</summary><ol>";
       session.movements.forEach(function (m) {
+        var durationText = m.side_duration_sec
+          ? m.side_duration_sec + "s each side · tiap sisi (+" + m.change_side_delay_sec + "s change side)"
+          : m.duration_sec + "s";
         html += "<li><strong>" + esc(m.name_en) + "</strong> · " + esc(m.name_id) +
-          " (" + m.duration_sec + "s)<span class=\"ins\">" + esc(m.instruction_en) + "</span></li>";
+          " (" + durationText + ")<span class=\"ins\">" + esc(m.instruction_en) + "</span></li>";
       });
       html += "</ol></details>";
       html += "<p class=\"source-link\">Source video: <a href=\"" + esc(session.source_url) +
@@ -211,8 +217,19 @@
       var setsTotal = preferredSetsFor(session);
       for (var set = 0; set < setsTotal; set++) {
         session.movements.forEach(function (movement, i) {
-          segments.push({ type: "work", duration: movement.duration_sec || session.work_sec,
-            session: session, setIndex: set, setsTotal: setsTotal, movementIndex: i, movement: movement });
+          if (movement.side_duration_sec && movement.change_side_delay_sec) {
+            // Cooldown change-side model: side 1, 5s change-side delay, side 2.
+            segments.push({ type: "work", duration: movement.side_duration_sec, side: 1,
+              session: session, setIndex: set, setsTotal: setsTotal, movementIndex: i, movement: movement });
+            segments.push({ type: "changeside", duration: movement.change_side_delay_sec,
+              session: session, setIndex: set, setsTotal: setsTotal, movementIndex: i,
+              movement: movement, label: "Change side · Ganti sisi" });
+            segments.push({ type: "work", duration: movement.side_duration_sec, side: 2,
+              session: session, setIndex: set, setsTotal: setsTotal, movementIndex: i, movement: movement });
+          } else {
+            segments.push({ type: "work", duration: movement.duration_sec || session.work_sec,
+              session: session, setIndex: set, setsTotal: setsTotal, movementIndex: i, movement: movement });
+          }
           var isLastMovement = i === session.movements.length - 1;
           var isLastSet = set === setsTotal - 1;
           if (!isLastMovement && session.rest_sec > 0) {
@@ -269,6 +286,7 @@
     segmentEndsAt = Date.now() + remainingMs;
     renderSegment(segment);
     if (segment.type === "work") sounds.phase();
+    else if (segment.type === "changeside") sounds.halfway();
     else if (segment.type === "rest") sounds.rest();
     window.clearInterval(timerId);
     timerId = window.setInterval(tick, 150);
@@ -279,10 +297,12 @@
     var phase = el("phase-label");
     if (segment.type === "getready") { phase.textContent = "Get ready · Siap-siap"; phase.className = "phase-label"; }
     else if (segment.type === "work") { phase.textContent = "Go! · Mulai!"; phase.className = "phase-label"; }
+    else if (segment.type === "changeside") { phase.textContent = "Change side · Ganti sisi"; phase.className = "phase-label rest"; }
     else { phase.textContent = segment.label || "Rest · Istirahat"; phase.className = "phase-label rest"; }
 
     el("session-label").textContent = segment.session.label + " · " + segment.session.label_id +
-      " — movement " + (segment.movementIndex + 1) + " of " + segment.session.movements.length;
+      " — movement " + (segment.movementIndex + 1) + " of " + segment.session.movements.length +
+      (segment.side ? " — side " + segment.side + " / 2 · sisi " + segment.side : "");
     el("set-label").textContent = segment.setsTotal > 1
       ? "Set " + (segment.setIndex + 1) + " / " + segment.setsTotal : "1 set";
 
@@ -295,14 +315,21 @@
     var playPromise = video.play();
     if (playPromise && playPromise.catch) playPromise.catch(function () { /* autoplay is muted; ignore */ });
 
-    el("cue-banner").hidden = true;
+    el("cue-banner").textContent = "Change side · Ganti sisi";
+    el("cue-banner").hidden = segment.type !== "changeside";
     el("movement-name").textContent = segment.movement.name_en;
     el("movement-name-id").textContent = segment.movement.name_id;
-    el("movement-instruction").textContent = segment.type === "work" ? segment.movement.instruction_en : "";
+    el("movement-instruction").textContent = segment.type === "work" ? segment.movement.instruction_en
+      : (segment.type === "changeside" ? "Switch to the other side. · Ganti ke sisi lain." : "");
 
     var next = queue[segIndex + 1];
-    if (segment.type === "rest" || segment.type === "getready") {
+    if (segment.type === "changeside") {
+      el("next-preview").textContent = "Next · Berikutnya: " + segment.movement.name_en +
+        " — other side · sisi lain (" + segment.movement.side_duration_sec + "s)";
+    } else if (segment.type === "rest" || segment.type === "getready") {
       el("next-preview").textContent = "Next · Berikutnya: " + segment.movement.name_en + " · " + segment.movement.name_id;
+    } else if (next && next.type === "changeside") {
+      el("next-preview").textContent = "Then change side (" + next.duration + "s) · Lalu ganti sisi, then the other side";
     } else if (next && next.type === "work") {
       el("next-preview").textContent = "Next · Berikutnya: " + next.movement.name_en + " · " + next.movement.name_id;
     } else if (next && next.type === "rest") {
@@ -329,9 +356,13 @@
     }
     var elapsed = segment.duration - remainingMs / 1000;
     el("progress-bar").style.width = Math.min(100, (elapsed / segment.duration) * 100) + "%";
-    if (segment.type === "work" && segment.movement.change_sides && !halfwayFired &&
+    // Halfway cue only for movements without a change-side delay segment
+    // (warm-up); cooldown change-side movements cue during the delay phase.
+    if (segment.type === "work" && segment.movement.change_sides &&
+        !segment.movement.change_side_delay_sec && !halfwayFired &&
         elapsed >= segment.duration / 2) {
       halfwayFired = true;
+      el("cue-banner").textContent = "Change sides / direction · Ganti sisi / arah";
       el("cue-banner").hidden = false;
       sounds.halfway();
     }

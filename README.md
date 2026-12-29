@@ -15,13 +15,18 @@ video.
 - Timer flow with a get-ready countdown, work/rest phases, next-movement
   preview during rest, pause/resume, skip/back, restart, and end.
 - Selectable sets (main days 1–5, default 3), with rest between sets.
-  Warm-Up is 10 × 30s with 10s rests; Cooldown is 20 × 20s with no rest;
-  main days are 30s work / 10s rest.
+  Warm-Up is 10 × 30s with 10s rests; main days are 30s work / 10s rest.
+  Cooldown is 20 stretches with 10s rest between movements (none after the
+  last): normal stretches 20s, and 12 change-side stretches split per side
+  with a 5s "Change side · Ganti sisi" delay between sides (10s per side;
+  kneeling hip flexor and quadriceps stretch 20s per side). Cooldown total
+  is 11m10s plus the get-ready countdown.
 - **Full session** mode on any Day: Warm-Up → Day → Cooldown in one
   continuous timer.
 - Halfway "Change sides / direction · Ganti sisi / arah" cue and beep only
   for movements that need it (in the warm-up: neck mobility, wrist circles,
-  and hip circles).
+  and hip circles, with no delay). Cooldown change-side stretches instead
+  get the 5s change-side delay phase described above.
 - WebAudio beeps for countdown, phase changes, halfway cues, and finish,
   with a mute toggle.
 - Progress (`completions`, `preferredSets`, `soundOn`) is stored **only in
